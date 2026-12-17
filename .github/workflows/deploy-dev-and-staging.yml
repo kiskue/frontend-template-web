@@ -1,0 +1,40 @@
+# Publishes what CI has tested: "development" goes to dev, and "main" goes to staging.
+# Does nothing until the variable DEPLOY_PROVIDER exists. docs/CI-CD.md explains the setup.
+name: Deploy to dev and staging
+
+# GitHub itself only shows the newest commit of main here, even for a deployment to dev.
+run-name: >-
+  ${{ github.event.workflow_run.head_branch == 'main' && 'Staging' || 'Dev' }}:
+  ${{ github.event.workflow_run.head_sha }}
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [development, main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    # A fork can name its branch "main" as well. The event tells its pull request from a push to our own.
+    # Someone can repeat the checks of an old commit. On main, only those of the newest commit count.
+    if: >-
+      vars.DEPLOY_PROVIDER != '' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.run_attempt == 1 ||
+      github.event.workflow_run.head_branch == 'development' ||
+      github.event.workflow_run.head_sha == github.sha)
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ github.event.workflow_run.head_branch == 'main' && 'staging' || 'dev' }}
+      commit: ${{ github.event.workflow_run.head_sha }}
+      # The ID is a number, and the input only accepts text.
+      run-id: ${{ format('{0}', github.event.workflow_run.id) }}
+    secrets: inherit

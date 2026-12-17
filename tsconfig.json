@@ -1,0 +1,11 @@
+{
+  // Solution file: `tsc -b` type-checks every project listed below.
+  // It extends the base config so that tools which only read this file (Vite, shadcn) see the aliases.
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.test.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

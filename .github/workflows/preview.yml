@@ -1,0 +1,126 @@
+# Gives every pull request its own address, with demo data in place of a real API.
+# Does nothing until the variable DEPLOY_PROVIDER exists. docs/CI-CD.md explains the setup.
+name: Preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERCEL_VERSION: 69.1.0
+  NETLIFY_VERSION: 27.29.0
+
+jobs:
+  # A build runs code from hundreds of packages. It gets a machine of its own, without credentials.
+  build:
+    name: Build the preview
+    # Pull requests from forks and from Dependabot cannot read the credentials, so they get no preview.
+    if: >-
+      contains(fromJSON('["vercel", "netlify"]'), vars.DEPLOY_PROVIDER) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+      - run: pnpm build
+        env:
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME }}
+          VITE_ENABLE_API_MOCKING: 'true'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-build
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # This machine has the credentials, so it runs no code of the project or its packages.
+  deploy:
+    name: Deploy the preview
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: preview
+      url: ${{ steps.vercel.outputs.url || steps.netlify.outputs.url }}
+    steps:
+      # When nobody has set up this environment, GitHub creates an empty one. The job would then use the
+      # credentials of the repository, if there are any, and those can belong to the real app.
+      - name: Check the settings
+        run: |
+          if [ "$ENVIRONMENT_NAME" != preview ]; then
+            echo "::error::Set up the environment 'preview', with 'preview' as its variable ENVIRONMENT_NAME."
+            exit 1
+          fi
+        env:
+          ENVIRONMENT_NAME: ${{ vars.ENVIRONMENT_NAME }}
+      - name: Check out the settings of the provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js, but no packages
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-build
+          path: dist
+
+      - name: Install the Vercel CLI
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: npm install --global --min-release-age=1 "vercel@$VERCEL_VERSION"
+      - name: Download the Vercel project settings
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: vercel pull --yes --environment=preview
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # Vercel only accepts files that its own tool has packed. dist/ is ready, so the two commands from
+      # vercel.json are replaced by "true", a command that does nothing.
+      - name: Pack the build for Vercel
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: |
+          settings=$(jq '.installCommand = "true" | .buildCommand = "true"' vercel.json)
+          echo "$settings" > vercel.json
+          vercel build
+      - name: Deploy to Vercel
+        id: vercel
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: |
+          url=$(vercel deploy --prebuilt --environment=preview)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Install the Netlify CLI
+        if: vars.DEPLOY_PROVIDER == 'netlify'
+        run: npm install --global --min-release-age=1 "netlify-cli@$NETLIFY_VERSION"
+      # Vercel tells search engines by itself that a preview is none of their business.
+      - name: Deploy to Netlify
+        id: netlify
+        if: vars.DEPLOY_PROVIDER == 'netlify'
+        run: |
+          sed --in-place '/\[headers.values\]/a X-Robots-Tag = "noindex"' netlify.toml
+          deployment=$(netlify deploy --no-build --dir=dist --alias="pr-$PULL_REQUEST" --json)
+          echo "url=$(jq --raw-output .deploy_url <<< "$deployment")" >> "$GITHUB_OUTPUT"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}

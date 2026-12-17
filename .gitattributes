@@ -1,0 +1,12 @@
+# Store and check out text as LF on every platform so Prettier agrees on Windows, macOS and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+
+# Generated files: hide from diffs and language statistics.
+pnpm-lock.yaml linguist-generated=true
+src/app/router/routeTree.gen.ts linguist-generated=true

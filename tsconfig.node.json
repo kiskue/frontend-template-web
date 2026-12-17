@@ -1,0 +1,10 @@
+{
+  // Build tooling: runs in Node, has no DOM.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["*.config.ts", "config", ".storybook/main.ts"]
+}

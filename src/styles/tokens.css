@@ -1,0 +1,235 @@
+/*
+ * Design tokens: the single source of truth for color, type and shape.
+ *
+ * To rebrand, change the values in :root and .dark, then run `pnpm test:unit`. A test reads this
+ * file and fails when a text or control color drops below the WCAG 2.2 AA contrast ratio.
+ *
+ * Naming: a surface token (--primary) has a partner for the text on top of it (--primary-foreground).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and text */
+  --background: oklch(0.982 0.004 195);
+  --foreground: oklch(0.255 0.022 205);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.255 0.022 205);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.255 0.022 205);
+  --muted: oklch(0.955 0.007 195);
+  --muted-foreground: oklch(0.485 0.02 205);
+
+  /* Actions */
+  --primary: oklch(0.43 0.073 192);
+  --primary-foreground: oklch(0.985 0.005 190);
+  --secondary: oklch(0.935 0.012 192);
+  --secondary-foreground: oklch(0.31 0.035 200);
+  --accent: oklch(0.935 0.022 188);
+  --accent-foreground: oklch(0.31 0.05 195);
+
+  /* Feedback */
+  --destructive: oklch(0.51 0.19 27);
+  --destructive-foreground: oklch(0.99 0.005 27);
+  --success: oklch(0.475 0.115 150);
+  --success-foreground: oklch(0.99 0.005 150);
+  --warning: oklch(0.5 0.105 70);
+  --warning-foreground: oklch(0.99 0.005 80);
+  --info: oklch(0.485 0.125 250);
+  --info-foreground: oklch(0.99 0.005 250);
+
+  /* Lines. --border separates content; --input outlines controls and must reach 3:1 contrast. */
+  --border: oklch(0.895 0.01 200);
+  --input: oklch(0.635 0.02 205);
+  --ring: oklch(0.55 0.092 190);
+
+  /* Charts. The order is part of the palette: neighbors stay distinct for color-blind readers. */
+  --chart-1: oklch(0.6 0.103 184);
+  --chart-2: oklch(0.65 0.16 50);
+  --chart-3: oklch(0.5 0.16 264);
+  --chart-4: oklch(0.67 0.17 350);
+  --chart-5: oklch(0.56 0.11 110);
+
+  /* Sidebar */
+  --sidebar: oklch(0.275 0.035 200);
+  --sidebar-foreground: oklch(0.9 0.015 190);
+  --sidebar-accent: oklch(0.35 0.045 198);
+  --sidebar-accent-foreground: oklch(0.985 0.005 190);
+  --sidebar-border: oklch(0.36 0.035 200);
+  --sidebar-ring: oklch(0.8 0.13 80);
+
+  /* The one bright accent. Use it to mark a position, never as a surface or for text. */
+  --marker: oklch(0.8 0.13 80);
+
+  /* The cross-section on the home and sign-in pages, from the surface (1) to the bedrock (4). */
+  --strata-1: oklch(0.915 0.035 186);
+  --strata-1-foreground: oklch(0.255 0.022 205);
+  --strata-2: oklch(0.79 0.068 187);
+  --strata-2-foreground: oklch(0.235 0.03 205);
+  --strata-3: oklch(0.47 0.076 191);
+  --strata-3-foreground: oklch(0.985 0.005 190);
+  --strata-4: oklch(0.275 0.035 200);
+  --strata-4-foreground: oklch(0.94 0.012 190);
+
+  /* Every corner radius derives from this value. */
+  --radius: 0.5rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.215 0.016 210);
+  --foreground: oklch(0.945 0.008 195);
+  --card: oklch(0.253 0.019 208);
+  --card-foreground: oklch(0.945 0.008 195);
+  --popover: oklch(0.275 0.021 208);
+  --popover-foreground: oklch(0.945 0.008 195);
+  --muted: oklch(0.3 0.02 208);
+  --muted-foreground: oklch(0.74 0.018 200);
+
+  --primary: oklch(0.8 0.098 186);
+  --primary-foreground: oklch(0.22 0.035 200);
+  --secondary: oklch(0.33 0.024 205);
+  --secondary-foreground: oklch(0.95 0.008 195);
+  --accent: oklch(0.345 0.036 198);
+  --accent-foreground: oklch(0.96 0.012 190);
+
+  --destructive: oklch(0.735 0.14 24);
+  --destructive-foreground: oklch(0.2 0.04 24);
+  --success: oklch(0.79 0.13 152);
+  --success-foreground: oklch(0.2 0.04 152);
+  --warning: oklch(0.83 0.12 82);
+  --warning-foreground: oklch(0.22 0.04 80);
+  --info: oklch(0.78 0.095 245);
+  --info-foreground: oklch(0.2 0.04 250);
+
+  --border: oklch(0.355 0.02 208);
+  --input: oklch(0.565 0.022 205);
+  --ring: oklch(0.72 0.1 188);
+
+  --chart-1: oklch(0.67 0.105 186);
+  --chart-2: oklch(0.66 0.15 52);
+  --chart-3: oklch(0.62 0.15 262);
+  --chart-4: oklch(0.66 0.16 350);
+  --chart-5: oklch(0.66 0.125 108);
+
+  --sidebar: oklch(0.185 0.02 208);
+  --sidebar-foreground: oklch(0.88 0.012 195);
+  --sidebar-accent: oklch(0.29 0.032 202);
+  --sidebar-accent-foreground: oklch(0.985 0.005 190);
+  --sidebar-border: oklch(0.29 0.022 206);
+  --sidebar-ring: oklch(0.82 0.13 80);
+
+  --marker: oklch(0.82 0.13 80);
+
+  --strata-1: oklch(0.79 0.06 187);
+  --strata-1-foreground: oklch(0.22 0.03 205);
+  --strata-2: oklch(0.62 0.078 188);
+  --strata-2-foreground: oklch(0.17 0.03 205);
+  --strata-3: oklch(0.4 0.062 192);
+  --strata-3-foreground: oklch(0.97 0.008 190);
+  --strata-4: oklch(0.165 0.018 208);
+  --strata-4-foreground: oklch(0.92 0.012 190);
+}
+
+/* Expose the tokens as Tailwind utilities: bg-primary, text-muted-foreground, border-input... */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-marker: var(--marker);
+  --color-strata-1: var(--strata-1);
+  --color-strata-1-foreground: var(--strata-1-foreground);
+  --color-strata-2: var(--strata-2);
+  --color-strata-2-foreground: var(--strata-2-foreground);
+  --color-strata-3: var(--strata-3);
+  --color-strata-3-foreground: var(--strata-3-foreground);
+  --color-strata-4: var(--strata-4);
+  --color-strata-4-foreground: var(--strata-4-foreground);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+}
+
+/*
+ * Type scale. Each step sets size, line height, weight and tracking together, so `text-title` is all
+ * a page title needs. Register new steps in lib/utils/cn.ts as well.
+ */
+@theme {
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+
+  /* Landing-page headline. It grows with the screen. */
+  --text-display: clamp(1.75rem, 8.5vw, 2.875rem);
+  --text-display--line-height: 1.08;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.03em;
+
+  /* Page title (h1) */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.02em;
+
+  /* Section title (h2) */
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.35;
+  --text-heading--font-weight: 650;
+  --text-heading--letter-spacing: -0.01em;
+
+  /* Large figures in statistics */
+  --text-figure: 2rem;
+  --text-figure--line-height: 1.1;
+  --text-figure--font-weight: 650;
+  --text-figure--letter-spacing: -0.02em;
+
+  /* Running text */
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+
+  /* Form labels, table headers, navigation */
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 550;
+
+  /* Hints, timestamps, axis labels */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+}

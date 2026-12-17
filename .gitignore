@@ -1,0 +1,40 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+storybook-static
+
+# Test output
+coverage
+.vitest
+playwright-report
+test-results
+blob-report
+
+# Tool caches
+.tanstack
+*.tsbuildinfo
+.eslintcache
+
+# Environment files: only the documented, secret-free ones are committed
+.env
+.env.*
+!.env.example
+!.env.development
+
+# Deployment tooling
+.vercel
+.netlify
+
+# Logs
+*.log
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+.DS_Store
+Thumbs.db
+*.sw?

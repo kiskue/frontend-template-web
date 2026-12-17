@@ -1,0 +1,12 @@
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+  // The version from package.json instead of the one that ships with the editor.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "tailwindCSS.experimental.configFile": "src/styles/globals.css",
+  "tailwindCSS.classFunctions": ["cn", "cva"],
+  // The router plugin writes this file. Changes by hand would be lost.
+  "files.readonlyInclude": { "src/app/router/routeTree.gen.ts": true },
+  "search.exclude": { "src/app/router/routeTree.gen.ts": true, "pnpm-lock.yaml": true }
+}

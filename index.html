@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- "cover": the page reaches the edges of a phone with a notch. globals.css keeps the content out. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--
+      What a program learns that runs no JavaScript, such as a chat that shows a preview of a link.
+      vite.config.ts fills in the texts. Pages bring their own title and description, so main.tsx
+      removes the first two.
+    -->
+    <title data-until-rendered>%APP_NAME%</title>
+    <meta name="description" content="%APP_DESCRIPTION%" data-until-rendered />
+    <meta property="og:title" content="%APP_NAME%" />
+    <meta property="og:description" content="%APP_DESCRIPTION%" />
+    <meta property="og:type" content="website" />
+    <!-- The color of the browser's own bar on phones: --background from src/styles/tokens.css. -->
+    <meta
+      name="theme-color"
+      content="oklch(0.982 0.004 195)"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="oklch(0.215 0.016 210)"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The same drawing for Safari before version 26, and for the home screen of a phone. -->
+    <link rel="icon" href="/apple-touch-icon.png" type="image/png" sizes="180x180" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Not a module on purpose: it has to run before the first paint. -->
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This app needs JavaScript. Turn it on in your browser settings.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+# Hosting on Netlify. docs/CI-CD.md explains the deployment workflows.
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+# A file that a new release has removed must answer 404. An HTML page would break the old tab.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
+# Every other address belongs to the router of the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Repeats config/security-headers.ts. A unit test fails when the two differ.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Permissions-Policy = "camera=(), geolocation=(), microphone=()"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+
+# The assets keep the cache settings of Netlify. A longer life would also apply to missing files.

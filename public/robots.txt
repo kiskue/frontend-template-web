@@ -1,0 +1,4 @@
+# Search engines may open every page. A page that they should leave out says so itself. If it were
+# blocked here, they could not read that, and its address could still appear in their results.
+User-agent: *
+Allow: /

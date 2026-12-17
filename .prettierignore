@@ -1,0 +1,3 @@
+# .gitignore entries are skipped automatically.
+pnpm-lock.yaml
+src/app/router/routeTree.gen.ts

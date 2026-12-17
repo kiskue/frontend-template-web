@@ -1,0 +1,60 @@
+# Publishes a build of main to production. It is the same build that went to staging, and only you know
+# whether it works there. A person starts it on GitHub: Actions > Deploy to production > Run workflow.
+# docs/CI-CD.md explains the setup, and how to go back to an older version.
+name: Deploy to production
+
+run-name: "Production: ${{ inputs.commit || 'the newest tested commit on main' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full ID of the commit. Leave it empty for the newest one that CI has passed.
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Comes before the approval. The reviewer then approves one certain commit, and not whatever is the
+  # newest one when the deployment starts.
+  find-build:
+    name: Find the tested build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # To look for the CI run.
+    outputs:
+      commit: ${{ steps.build.outputs.commit }}
+      run-id: ${{ steps.build.outputs.run-id }}
+    steps:
+      - name: Look for a successful CI run on main
+        id: build
+        run: |
+          build=$(gh run list --workflow=ci.yml --branch=main --event=push --status=success --limit=1 \
+            ${COMMIT:+--commit="$COMMIT"} --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')
+          read -r run_id commit <<< "$build"
+          if [ -z "$run_id" ]; then
+            echo "::error::CI has not passed on main for this commit. Use its full ID, with 40 characters."
+            exit 1
+          fi
+          echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Publishes $commit to production." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+
+  deploy:
+    name: Deploy
+    needs: find-build
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      commit: ${{ needs.find-build.outputs.commit }}
+      run-id: ${{ needs.find-build.outputs.run-id }}
+    secrets: inherit

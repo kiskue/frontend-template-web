@@ -1,0 +1,109 @@
+# Looks for known vulnerabilities, leaked secrets and insecure code. docs/CI-CD.md explains the setup.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [development, main]
+  schedule:
+    - cron: '30 5 * * 1' # On Mondays: new vulnerabilities also affect code that has not changed.
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+      - name: Check the packages that end up in the app
+        run: pnpm audit --prod
+      - name: Check all packages, development tools included
+        run: pnpm audit --audit-level=high
+      - name: Check that the packages are the ones their authors published
+        run: pnpm audit signatures
+
+  dependency-review:
+    name: Dependency review
+    # Private repositories need GitHub Code Security. See "Private repositories" in docs/CI-CD.md.
+    if: >-
+      github.event_name == 'pull_request' &&
+      (!github.event.repository.private || vars.HAS_CODE_SECURITY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Fails when a pull request adds a package with a known vulnerability, or with a licence that asks
+      # for something in return, such as your own source code. Talk to a lawyer before you add one.
+      # A package without a recognizable licence only causes a message.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: >-
+            MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0,
+            CC-BY-4.0, MPL-2.0, OFL-1.1, Unlicense
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: a secret can still be read there after a later commit deletes it.
+          fetch-depth: 0
+      - name: Run Gitleaks
+        # The image and not the Gitleaks action, which needs a license key in organizations.
+        run: docker run --rm --volume "$GITHUB_WORKSPACE:/repo:ro" "$GITLEAKS_IMAGE" git /repo --redact --no-banner
+        env:
+          GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    if: ${{ !github.event.repository.private || vars.HAS_CODE_SECURITY == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write # To show the results on the Security tab of the repository.
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  # The check that a ruleset can require. When the matrix above is skipped, its two names never appear,
+  # and a pull request would wait for them forever. The name "CodeQL" belongs to a check of GitHub.
+  codeql-result:
+    name: CodeQL result
+    needs: codeql
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every analysis has finished
+        run: test "$RESULT" = success || test "$RESULT" = skipped
+        env:
+          RESULT: ${{ needs.codeql.result }}

@@ -1,0 +1,34 @@
+# Opens pull requests for updates. CI then shows whether they work.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    # Updates take the same way as every other change: dev, staging, production. GitHub ignores this
+    # for a security update, which always goes to the default branch.
+    target-branch: development
+    schedule:
+      interval: weekly
+    # pnpm refuses versions that are younger than a day (minimumReleaseAge in pnpm-workspace.yaml).
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports versions below 6.1. See "Decisions" in docs/ARCHITECTURE.md.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Has to match the version of Node.js in .nvmrc.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns: ['*']

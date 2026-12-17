@@ -1,0 +1,9 @@
+{
+  // Test code: runs in Node, against browser code.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["node", "vite/client", "msw/vite/client", "@testing-library/jest-dom/vitest"]
+  },
+  "include": ["tests", "src/types"]
+}

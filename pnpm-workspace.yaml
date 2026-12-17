@@ -1,0 +1,22 @@
+# pnpm settings live here (not in .npmrc or package.json) since pnpm 11.
+
+# Refuse versions published less than 24 hours ago. Most malicious releases are
+# detected and pulled within hours, so this closes the riskiest window.
+minimumReleaseAge: 1440
+
+# Stop early with a clear message when Node.js does not satisfy "engines".
+engineStrict: true
+
+# Install scripts run with your rights, so pnpm asks before it runs one. esbuild (used by Storybook)
+# works without its script. Set an entry to true only after you have read what the script does.
+allowBuilds:
+  esbuild: false
+
+# These packages bring instructions for AI coding agents. "false" keeps them out of the project.
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-table':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false

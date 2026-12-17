@@ -1,0 +1,16 @@
+# Who has to approve a change to which files. GitHub asks them for a review on its own, and a ruleset
+# can require it (docs/CI-CD.md, "Protect the branches"). Each line needs a person or a team with write
+# access. The last line that fits a file counts. Replace the names, and remove "# " in front.
+
+# *                        @your-name/developers
+
+# What decides who may do what, and what the checks and deployments do:
+# /.github/                @your-name/security
+# /config/                 @your-name/security
+# /src/features/auth/      @your-name/security
+# /src/lib/permissions.ts  @your-name/security
+# /package.json            @your-name/security
+# /pnpm-lock.yaml          @your-name/security
+# /pnpm-workspace.yaml     @your-name/security
+# /vercel.json             @your-name/security
+# /netlify.toml            @your-name/security

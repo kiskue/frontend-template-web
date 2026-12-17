@@ -1,0 +1,189 @@
+# The steps that publish a tested build. Dev, staging and production use the same ones, so every
+# deployment to staging also tests the one to production. This file never starts by itself:
+# deploy-dev-and-staging.yml and deploy-production.yml call it. docs/CI-CD.md explains the setup.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The name of the environment in the settings of the repository.
+        required: true
+        type: string
+      commit:
+        description: The commit to publish.
+        required: true
+        type: string
+      run-id:
+        description: The CI run that has tested and built this commit.
+        required: true
+        type: string
+
+permissions:
+  actions: read # To download the build of the CI run.
+  contents: read
+
+env:
+  VERCEL_VERSION: 69.1.0
+  NETLIFY_VERSION: 27.29.0
+
+jobs:
+  # This machine has the credentials, so it runs no code of the project or its packages.
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Never two deployments to the same place at once. Staging does not wait for production.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    # Every environment has its own address, API and credentials.
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.settings.outputs.url }}
+    steps:
+      # When nobody has set up an environment, GitHub creates an empty one without any protection. The
+      # job would then use the settings of the repository, and a test could replace the real app.
+      - name: Check the settings
+        id: settings
+        run: |
+          if [ "$ENVIRONMENT_NAME" != "$ENVIRONMENT" ]; then
+            echo "::error::Set up the environment '$ENVIRONMENT', with '$ENVIRONMENT' as its variable ENVIRONMENT_NAME."
+            exit 1
+          fi
+          case "$DEPLOY_PROVIDER" in
+            vercel | netlify | static) ;;
+            *)
+              echo "::error::The variable DEPLOY_PROVIDER has to be vercel, netlify or static."
+              exit 1
+              ;;
+          esac
+          case "$API_URL" in
+            '' | https://*) ;;
+            *)
+              echo "::error::The variable API_URL has to start with https://."
+              exit 1
+              ;;
+          esac
+          echo "url=$SITE_URL" >> "$GITHUB_OUTPUT"
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          ENVIRONMENT_NAME: ${{ vars.ENVIRONMENT_NAME }}
+          DEPLOY_PROVIDER: ${{ vars.DEPLOY_PROVIDER }}
+          API_URL: ${{ vars.API_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - name: Install Node.js, but no packages
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download the tested build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-build
+          path: dist
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+
+      # A day is enough to find most of the packages that somebody has published with bad intentions.
+      - name: Install the Vercel CLI
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: npm install --global --min-release-age=1 "vercel@$VERCEL_VERSION"
+      # Each environment is a project of its own in Vercel. So "production" is always the main address
+      # of that project, for dev and staging too.
+      - name: Download the Vercel project settings
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: vercel pull --yes --environment=production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      # Vercel only accepts files that its own tool has packed. dist/ is ready, so the two commands from
+      # vercel.json are replaced by "true", a command that does nothing. With API_URL, Vercel passes
+      # requests to /api on to the API of this environment. It must never keep an answer, because the
+      # next person would get it as well. Search engines must not list dev and staging.
+      - name: Pack the tested build for Vercel
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: |
+          node --input-type=module <<'SCRIPT'
+          import { readFileSync, writeFileSync } from 'node:fs';
+
+          const settings = JSON.parse(readFileSync('vercel.json', 'utf8'));
+          const source = '/api/:path*';
+          const { API_URL, ENVIRONMENT } = process.env;
+
+          settings.installCommand = 'true';
+          settings.buildCommand = 'true';
+          if (ENVIRONMENT !== 'production') {
+            settings.headers[0].headers.push({ key: 'X-Robots-Tag', value: 'noindex' });
+          }
+          if (API_URL) {
+            // The first rule that fits counts, and the next one fits every address.
+            settings.rewrites.unshift({ source, destination: `${API_URL}/:path*` });
+            const neverKeep = { key: 'x-vercel-enable-rewrite-caching', value: '0' };
+            settings.headers.push({ source, headers: [neverKeep] });
+          }
+          writeFileSync('vercel.json', JSON.stringify(settings));
+          SCRIPT
+          vercel build --prod
+        env:
+          API_URL: ${{ vars.API_URL }} # For example https://api.staging.example.com/v1
+          ENVIRONMENT: ${{ inputs.environment }}
+      - name: Deploy to Vercel
+        if: vars.DEPLOY_PROVIDER == 'vercel'
+        run: vercel deploy --prebuilt --prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Install the Netlify CLI
+        if: vars.DEPLOY_PROVIDER == 'netlify'
+        run: npm install --global --min-release-age=1 "netlify-cli@$NETLIFY_VERSION"
+      # Netlify reads the rules in _redirects before the ones in netlify.toml. Search engines must not
+      # list dev and staging.
+      - name: Deploy to Netlify
+        if: vars.DEPLOY_PROVIDER == 'netlify'
+        run: |
+          if [ -n "$API_URL" ]; then
+            own_rules=$(cat dist/_redirects 2> /dev/null || true)
+            printf '%s\n' "/api/* $API_URL/:splat 200" "$own_rules" > dist/_redirects
+          fi
+          if [ "$ENVIRONMENT" != production ]; then
+            sed --in-place '/\[headers.values\]/a X-Robots-Tag = "noindex"' netlify.toml
+          fi
+          netlify deploy --no-build --dir=dist --prod
+        env:
+          API_URL: ${{ vars.API_URL }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      # Any web server that you reach with SSH. For object storage (S3, Azure) replace the commands.
+      - name: Upload to a static host
+        if: vars.DEPLOY_PROVIDER == 'static'
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          eval "$(ssh-agent)"
+          ssh-add - <<< "$SSH_PRIVATE_KEY"
+          # The assets go first, so that the new index.html never points to a missing file. The old
+          # ones stay, because tabs that are still open load them. --archive would also set the owner
+          # and the date of each folder, which a limited account may not.
+          upload=(rsync --recursive --times --omit-dir-times)
+          "${upload[@]}" dist/assets/ "$SSH_TARGET/assets/"
+          "${upload[@]}" --exclude=/assets dist/ "$SSH_TARGET/"
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_TARGET: ${{ vars.SSH_TARGET }} # For example deploy@example.com:/var/www/app
+
+      - name: Check that the site answers
+        if: vars.SITE_URL != ''
+        run: curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output /dev/null "$SITE_URL"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

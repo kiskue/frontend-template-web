@@ -1,0 +1,53 @@
+/* Looks for class names in src/ only. Otherwise the examples in docs/ would add CSS to the app. */
+@import 'tailwindcss' source('..');
+@import 'tw-animate-css';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import './tokens.css';
+@import './variants.css';
+
+/* Class-based dark mode: ThemeProvider sets .dark on <html>. */
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    /* How much of the page is covered at the bottom edge. BottomNavigation replaces this value. */
+    --bottom-inset: env(safe-area-inset-bottom);
+
+    /* The scroll padding keeps an element with the focus from hiding behind the two bars. */
+    scroll-padding-bottom: calc(var(--bottom-inset) + 1.5rem);
+    @apply scroll-pt-20 bg-background font-sans text-foreground antialiased;
+  }
+
+  /* On a phone that lies on its side, the notch is next to the page. Not on body: dialogs change that. */
+  #root {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  /*
+   * The contrast themes of Windows replace all colors and leave out shadows. The focus ring is a
+   * shadow, so an outline takes its place. Areas only receive the focus after a navigation.
+   */
+  @media (forced-colors: active) {
+    :focus-visible:not(main, section) {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
+  }
+
+  /* Honor the operating system's reduced-motion setting everywhere, third-party components included. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
