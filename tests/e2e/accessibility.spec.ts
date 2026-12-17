@@ -15,6 +15,9 @@ const PAGES = [
 ];
 
 async function expectNoAccessibilityProblems(page: Page, selector = 'html') {
+  // While something fades in, its colors are paler than the ones that people read.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+
   const { violations } = await new AxeBuilder({ page })
     .include(selector)
     .withTags(WCAG_2_2_AA)

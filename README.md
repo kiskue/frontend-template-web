@@ -241,7 +241,7 @@ Imports only go in one direction, from `app` through `features` and `components`
 
 ## Limits
 
-- **Version 0.1.0 is new.** The workflows and the deployments have never run on GitHub. Nobody has tested the app on a real iPhone or with a screen reader.
+- **Version 0.1.0 is new.** The checks have run on GitHub, the deployments have not. Nobody has tested the app on a real iPhone or with a screen reader.
 - **There is no backend.** The demo accepts any password and protects nothing.
 - **There is no second factor, and no page to change a password while signed in.** Both depend on your server.
 - **Public articles and shops need more.** Search engines can read the pages. Programs that run no JavaScript, such as many AI assistants, [see none of your texts](docs/SEO.md#what-this-cannot-do).

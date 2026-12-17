@@ -289,7 +289,7 @@ Without environments, GitHub cannot tell the settings of dev, staging and produc
 
 Without required reviewers, the approval of the pull request to `main` is the approval of the release. Make sure that nobody can push to `main` directly.
 
-Private repositories also pay for the time of the checks, beyond [what is included every month](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Expect roughly an hour for every push, most of it for the browser tests. This is an estimate from a slow computer, not a measurement on GitHub. When the included time is used up and no payment method is stored, nothing runs any more, not even a release.
+Private repositories also pay for the time of the checks, beyond [what is included every month](https://docs.github.com/en/billing/concepts/product-billing/github-actions). In December 2026, the checks of one push took 12 minutes of machine time, half of it for the browser tests. That was in a public repository. The computers for private ones [have half as many processors](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), so expect more. When the included time is used up and no payment method is stored, nothing runs any more, not even a release.
 
 ## Keep it up to date
 
